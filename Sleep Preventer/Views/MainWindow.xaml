@@ -7,7 +7,7 @@
         xmlns:tb="http://www.hardcodet.net/taskbar"
         mc:Ignorable="d"
         Title="Sleep Preventer" Icon="..\Images\favicon.ico" WindowStartupLocation="CenterScreen"
-        Height="200" Width="300" MinHeight="200" MinWidth="300">
+        Height="200" Width="300" MinHeight="200" MinWidth="300" MaxHeight="300" MaxWidth="600">
     <Window.Resources>
         <Style TargetType="{x:Type Label}" x:Key="BoldLabel">
             <Setter Property="FontWeight" Value="Bold" />
@@ -17,8 +17,7 @@
     </Window.Resources>
     <Grid Name="MainGrid" d:DataContext="{d:DesignData viewModels:MainViewModel}" RenderTransformOrigin="0.502,0.493">
         <Grid.Resources>
-            <Style TargetType="ButtonBase" x:Key="MainButton">
-                <Setter Property="Background" Value="DarkGreen" />
+            <Style TargetType="ButtonBase" x:Key="BaseButton">
                 <Setter Property="Foreground" Value="White" />
                 <Setter Property="FontWeight" Value="Bold" />
                 <Setter Property="Width" Value="75" />
@@ -39,6 +38,15 @@
                         <Setter Property="Background" Value="Black" />
                     </Trigger>
                 </Style.Triggers>
+            </Style>
+            <Style TargetType="ButtonBase" x:Key="MainButton" BasedOn="{StaticResource BaseButton}">
+                <Setter Property="Background" Value="DarkGreen" />
+            </Style>
+            <Style TargetType="ButtonBase" x:Key="CloseButton" BasedOn="{StaticResource BaseButton}">
+                <Setter Property="Background" Value="Maroon" />
+            </Style>
+            <Style TargetType="ButtonBase" x:Key="SettingsButton" BasedOn="{StaticResource BaseButton}">
+                <Setter Property="Background" Value="Gray" />
             </Style>
             <Style TargetType="{x:Type Label}" x:Key="BoldLabel">
                 <Setter Property="FontWeight" Value="Bold" />
@@ -179,11 +187,12 @@
         <Label Content="Disable screen saver: " Foreground="Black" Style="{StaticResource BoldLabel}" Margin="8,59,0,0" />
         <ToggleButton x:Name="btnEnabledToggle" Content="{Binding Status}" IsChecked="{Binding Enabled}" Style="{StaticResource MainButton}" Checked="EnabledStateChanged" Unchecked="EnabledStateChanged" Margin="143,64,0,0" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top"  />
 
-        <Button Content="Exit" Command="{Binding CloseAppCommand}" Background="DarkSlateGray" Style="{StaticResource MainButton}"  Margin="0,0,10.4,9.8" />
+        <Button Content="Exit" Command="{Binding CloseAppCommand}"  Style="{StaticResource CloseButton}"  Margin="0,0,10.4,9.8" />
         <Button Content="Hide" Command="{Binding ShowHideMainWindowCommand}" Style="{StaticResource MainButton}" Margin="0,0,108.4,9.8" />
         <!--<Button Content="Update" Command="{Binding UpdateInfoCommand}" Style="{StaticResource MainButton}" Margin="0,0,188.6,9.8" />-->
         <CheckBox Content=":Keep Ms Teams online" IsChecked="{Binding KeepTeamsOnline}" HorizontalAlignment="Left" Margin="8,90,0,0" VerticalAlignment="Top" FontWeight="Bold" FlowDirection="RightToLeft" Padding="5,0,5,0" />
         <ComboBox ItemsSource="{Binding KeyCodes}" SelectedItem="{Binding SelectedKeyItem}" SelectionChanged="SelectedKeyChanged" Text="Select key..." IsEditable="False" IsReadOnly="True" Margin="198,39,10,0" VerticalAlignment="Top" Height="20">
         </ComboBox>
+        <Button Content="Settings" Command="{Binding OpenSettingsCommand}" Style="{StaticResource SettingsButton}" Margin="10,0,0,10" HorizontalAlignment="Left"  />
     </Grid>
 </Window>

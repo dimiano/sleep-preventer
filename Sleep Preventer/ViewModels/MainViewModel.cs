@@ -18,6 +18,7 @@ public class MainViewModel(IMainWindow mainWindow) : ViewModelBase
     private ICommand _showHideMainWindowCommand;
     private ICommand _updateInfoCommand;
     private ICommand _closeAppCommand;
+    private ICommand _openSettingsCommand;
 
     public DateTime UpdateDateTime
     {
@@ -28,7 +29,7 @@ public class MainViewModel(IMainWindow mainWindow) : ViewModelBase
     public string Status
     {
         get => _status;
-        set => SetProperty(ref _status, value); // readonly
+        set => SetProperty(ref _status, value);
     }
 
     public bool Enabled
@@ -69,13 +70,16 @@ public class MainViewModel(IMainWindow mainWindow) : ViewModelBase
         }
     }
 
-    public ICommand CloseAppCommand => _closeAppCommand ??= new RelayCommand(o => mainWindow.CloseApp());
+    public ICommand CloseAppCommand => _closeAppCommand ??= new RelayCommand(_ => mainWindow.CloseApp());
 
-    public ICommand UpdateInfoCommand => _updateInfoCommand ??= new RelayCommand(o => mainWindow.UpdateSettings());
+    public ICommand UpdateInfoCommand => _updateInfoCommand ??= new RelayCommand(_ => mainWindow.UpdateSettings());
 
     public ICommand ShowHideMainWindowCommand => _showHideMainWindowCommand ??= new RelayCommand(o =>
     {
         var isForceShow = Convert.ToBoolean(o);
         mainWindow.ToggleWindowVisibility(isForceShow);
     });
+
+    public ICommand OpenSettingsCommand => _openSettingsCommand ??= new RelayCommand(_ => mainWindow.OpenSettings());
+
 }

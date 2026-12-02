@@ -55,8 +55,7 @@ public partial class MainWindow : Window, IMainWindow
 
     private void InitTimer(int updateIntervalSeconds)
     {
-        _timer = new Timer();
-        _timer.Interval = TimeSpan.FromSeconds(updateIntervalSeconds).TotalMilliseconds;
+        _timer = new Timer(TimeSpan.FromSeconds(updateIntervalSeconds));
         _timer.Elapsed += OnTimerElapsed;
         _timer.Start();
     }
@@ -164,6 +163,11 @@ public partial class MainWindow : Window, IMainWindow
         _viewModel.UpdateDateTime = DateTime.Now;
     }
 
+    public void OpenSettings()
+    {
+        _settingsService.OpenSettingsFile();
+    }
+
     private async void OnTimerElapsed(object sender, ElapsedEventArgs e)
     {
         if (_isUrlUpdateMessageBoxOpen)
@@ -204,7 +208,9 @@ public partial class MainWindow : Window, IMainWindow
                     {
                         _isUrlUpdateMessageBoxOpen = false;
                         if (restartTimer && !_isTimerDisposed)
+                        {
                             _timer.Start();
+                        }
                     }
                 });
             }
@@ -246,6 +252,8 @@ public partial class MainWindow : Window, IMainWindow
     private void SelectedKeyChanged(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded)
+        {
             UpdateSettings();
+        }
     }
 }
