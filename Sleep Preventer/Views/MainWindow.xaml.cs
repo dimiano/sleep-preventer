@@ -6,6 +6,7 @@ using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Hardcodet.Wpf.TaskbarNotification;
 using Microsoft.Win32;
 using SleepPreventer.Settings;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window, IMainWindow
     private static readonly HttpClient HttpClient = new();
     private readonly MainViewModel _viewModel;
     private Timer _timer;
+    private DispatcherTimer _trayToolTipDelayTimer;
     private int _timerIntervalSeconds;
     private readonly SettingsService _settingsService;
     private const int _mouseShift = 5;
@@ -30,6 +32,7 @@ public partial class MainWindow : Window, IMainWindow
     // prevent timer from firing again while the NotifyPopup window is open.
     private volatile bool _isUrlUpdateMessageBoxOpen;
     private bool _isTimerDisposed;
+    private bool _isTrayToolTipHovered;
     // Prevent overlapping URL checks. Timer can fire again while the previous async GET is still waiting,
     // because the timer doesn’t wait for the async void event handler to finish.
     // Overlapping requests could complete out of order and cause incorrect comparisons or notifications.
@@ -48,17 +51,21 @@ public partial class MainWindow : Window, IMainWindow
 
         MainGrid.DataContext = _viewModel;
 
-        InitTimer(settings.Interval);
+        InitTimer();
 
         SystemEvents.SessionSwitch += OnSessionSwitch;
     }
 
-    private void InitTimer(int updateIntervalSeconds)
+    private void InitTimer()
     {
-        _timer = new Timer();
-        _timer.Interval = TimeSpan.FromSeconds(updateIntervalSeconds).TotalMilliseconds;
+        _timer = new Timer(TimeSpan.FromSeconds(_timerIntervalSeconds));
         _timer.Elapsed += OnTimerElapsed;
         _timer.Start();
+
+        _trayToolTipDelayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _trayToolTipDelayTimer.Tick += OnTrayToolTipDelayElapsed;
+        NotifyIcon.PreviewTrayToolTipOpen += OnPreviewTrayToolTipOpen;
+        NotifyIcon.PreviewTrayToolTipClose += OnPreviewTrayToolTipClose;
     }
 
     public void TimerDispose()
@@ -67,6 +74,40 @@ public partial class MainWindow : Window, IMainWindow
         _timer.Stop();
         _timer.Elapsed -= OnTimerElapsed;
         _timer.Dispose();
+
+        _trayToolTipDelayTimer.Stop();
+        _trayToolTipDelayTimer.Tick -= OnTrayToolTipDelayElapsed;
+        NotifyIcon.PreviewTrayToolTipOpen -= OnPreviewTrayToolTipOpen;
+        NotifyIcon.PreviewTrayToolTipClose -= OnPreviewTrayToolTipClose;
+    }
+
+    private void OnPreviewTrayToolTipOpen(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _isTrayToolTipHovered = true;
+
+        if (!NotifyIcon.TrayToolTipResolved.IsOpen && !_trayToolTipDelayTimer.IsEnabled)
+        {
+            _trayToolTipDelayTimer.Start();
+        }
+    }
+
+    private void OnPreviewTrayToolTipClose(object sender, RoutedEventArgs e)
+    {
+        _isTrayToolTipHovered = false;
+        _trayToolTipDelayTimer.Stop();
+    }
+
+    private void OnTrayToolTipDelayElapsed(object sender, EventArgs e)
+    {
+        _trayToolTipDelayTimer.Stop();
+        if (!_isTrayToolTipHovered || NotifyIcon.TrayToolTipResolved is null)
+        {
+            return;
+        }
+
+        NotifyIcon.TrayToolTipResolved.IsOpen = true;
+        NotifyIcon.RaiseEvent(new RoutedEventArgs(TaskbarIcon.TrayToolTipOpenEvent));
     }
 
     public void ShowNotification()
@@ -164,6 +205,11 @@ public partial class MainWindow : Window, IMainWindow
         _viewModel.UpdateDateTime = DateTime.Now;
     }
 
+    public void OpenSettings()
+    {
+        _settingsService.OpenSettingsFile();
+    }
+
     private async void OnTimerElapsed(object sender, ElapsedEventArgs e)
     {
         if (_isUrlUpdateMessageBoxOpen)
@@ -204,7 +250,9 @@ public partial class MainWindow : Window, IMainWindow
                     {
                         _isUrlUpdateMessageBoxOpen = false;
                         if (restartTimer && !_isTimerDisposed)
+                        {
                             _timer.Start();
+                        }
                     }
                 });
             }
@@ -246,6 +294,8 @@ public partial class MainWindow : Window, IMainWindow
     private void SelectedKeyChanged(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded)
+        {
             UpdateSettings();
+        }
     }
 }

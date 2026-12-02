@@ -6,4 +6,5 @@ public interface IMainWindow
     void PreventSleep();
     void ToggleWindowVisibility(bool isForceShow);
     void UpdateSettings();
+    void OpenSettings();
 }
